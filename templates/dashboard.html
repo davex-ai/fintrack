@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinTrack — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#080810;--surface:#10101a;--surface2:#15151f;--border:#1c1c2e;
+  --accent:#c8a96e;--accent2:#7c6fff;--green:#22c55e;--red:#ef4444;
+  --text:#e8e4dc;--muted:#6b6880;--muted2:#4a4760;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;}
+
+/* ── SIDEBAR ─────────────────────────────────── */
+.sidebar{width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;}
+.sidebar-logo{padding:0 20px 28px;border-bottom:1px solid var(--border);}
+.logo-row{display:flex;align-items:center;gap:10px;}
+.logo-ico{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-name{font-family:'Playfair Display',serif;font-size:20px;}
+.nav{flex:1;padding:20px 12px;display:flex;flex-direction:column;gap:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--muted);transition:all .15s;border:none;background:transparent;width:100%;text-align:left;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(200,169,110,.12);color:var(--accent);}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.sidebar-user{padding:16px 20px;border-top:1px solid var(--border);}
+.user-row{display:flex;align-items:center;gap:10px;}
+.user-avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--accent2),#5d52ee);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;}
+.user-name{font-size:13px;font-weight:500;}
+.user-tag{font-size:11px;color:var(--muted);}
+.logout-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:18px;margin-left:auto;padding:4px;}
+.logout-btn:hover{color:var(--red);}
+
+/* ── MAIN ─────────────────────────────────────── */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{padding:20px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:10;}
+.page-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;}
+.month-nav{display:flex;align-items:center;gap:10px;}
+.month-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px;font-family:'DM Sans',sans-serif;}
+.month-btn:hover{border-color:var(--accent);color:var(--accent);}
+.month-label{font-size:14px;font-weight:500;min-width:110px;text-align:center;}
+.add-btn{background:linear-gradient(135deg,var(--accent),#b8954a);border:none;color:#0a0a0f;padding:9px 18px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.add-btn:hover{opacity:.85;}
+.content{padding:24px 28px;flex:1;}
+
+/* ── STAT CARDS ──────────────────────────────── */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 22px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:-30%;right:-10%;width:120px;height:120px;border-radius:50%;opacity:.04;}
+.stat-card.income::after{background:var(--green);}
+.stat-card.expense::after{background:var(--red);}
+.stat-card.net::after{background:var(--accent2);}
+.stat-label{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.stat-value{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;letter-spacing:-1px;}
+.stat-value.income{color:var(--green);}
+.stat-value.expense{color:var(--red);}
+.stat-value.net-pos{color:var(--accent);}
+.stat-value.net-neg{color:var(--red);}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+
+/* ── CHARTS ROW ──────────────────────────────── */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.chart-title{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:16px;}
+.chart-wrap{position:relative;height:200px;}
+
+/* ── TRANSACTIONS ────────────────────────────── */
+.tx-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.tx-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:gap;}
+.tx-title{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;}
+.filter-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;}
+.filter-input:focus{border-color:var(--accent);}
+select.filter-input option{background:var(--surface2);}
+.tx-table{width:100%;border-collapse:collapse;}
+.tx-table th{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.tx-table td{padding:11px 12px;border-bottom:1px solid rgba(28,28,46,.6);font-size:14px;vertical-align:middle;}
+.tx-table tr:last-child td{border-bottom:none;}
+.tx-table tr:hover td{background:rgba(255,255,255,.02);}
+.cat-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:12px;}
+.cat-dot{width:7px;height:7px;border-radius:50%;}
+.amount-inc{color:var(--green);font-weight:500;}
+.amount-exp{color:var(--red);font-weight:500;}
+.tx-actions{display:flex;gap:6px;}
+.icon-btn{background:transparent;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;font-size:14px;transition:background .15s;}
+.icon-btn:hover{background:var(--surface2);}
+.empty-state{text-align:center;padding:48px;color:var(--muted);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+
+/* ── MODAL ───────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px;width:460px;max-width:95vw;transform:translateY(16px);transition:transform .2s;max-height:90vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-title{font-family:'Playfair Display',serif;font-size:20px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;}
+.close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:22px;line-height:1;}
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.form-input{width:100%;background:#0f0f18;border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--accent);}
+select.form-input option{background:#0f0f18;}
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.type-opt{padding:10px;border:1px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;font-size:13px;transition:all .15s;}
+.type-opt.inc.active{background:rgba(34,197,94,.12);border-color:var(--green);color:var(--green);}
+.type-opt.exp.active{background:rgba(239,68,68,.12);border-color:var(--red);color:var(--red);}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.btn-primary{flex:1;padding:12px;background:linear-gradient(135deg,var(--accent),#b8954a);border:none;border-radius:10px;color:#0a0a0f;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+.btn-cancel{padding:12px 20px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;}
+
+/* ── BUDGET PAGE ─────────────────────────────── */
+#budgetPage{display:none;}
+.budget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+.budget-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.budget-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.budget-name{font-size:14px;font-weight:500;}
+.budget-pct{font-size:12px;color:var(--muted);}
+.budget-bar-bg{height:6px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:10px;}
+.budget-bar{height:100%;border-radius:99px;transition:width .4s;}
+.budget-amounts{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);}
+.budget-spent{color:var(--text);}
+
+/* ── TOAST ───────────────────────────────────── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 18px;font-size:13px;z-index:200;animation:toastIn .25s ease;max-width:300px;}
+.toast.ok{border-color:rgba(34,197,94,.3);color:var(--green);}
+.toast.err{border-color:rgba(239,68,68,.3);color:var(--red);}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SCROLLBAR ───────────────────────────────── */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .stat-grid{grid-template-columns:1fr;}
+  .charts-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-ico">💰</div>
+      <span class="logo-name">FinTrack</span>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-item active" id="navDashboard" onclick="showPage('dashboard')">
+      <span class="nav-icon">📊</span>Dashboard
+    </button>
+    <button class="nav-item" id="navTransactions" onclick="showPage('transactions')">
+      <span class="nav-icon">💳</span>Transactions
+    </button>
+    <button class="nav-item" id="navBudgets" onclick="showPage('budgets')">
+      <span class="nav-icon">🎯</span>Budgets
+    </button>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-row">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div>
+        <div class="user-name" id="userName">Loading…</div>
+        <div class="user-tag">Personal account</div>
+      </div>
+      <button class="logout-btn" title="Sign out" onclick="doLogout()">⏻</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="month-nav">
+        <button class="month-btn" onclick="changeMonth(-1)">‹</button>
+        <span class="month-label" id="monthLabel">—</span>
+        <button class="month-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <button class="add-btn" onclick="openModal()">+ Add Transaction</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- DASHBOARD PAGE -->
+    <div id="dashboardPage">
+      <div class="stat-grid">
+        <div class="stat-card income">
+          <div class="stat-label">Total Income</div>
+          <div class="stat-value income" id="statIncome">₦0</div>
+          <div class="stat-sub">This month</div>
+        </div>
+        <div class="stat-card expense">
+          <div class="stat-label">Total Expenses</div>
+          <div class="stat-value expense" id="statExpense">₦0</div>
+          <div class="stat-sub">This month</div>
+        </div>
+        <div class="stat-card net">
+          <div class="stat-label">Net Balance</div>
+          <div class="stat-value net-pos" id="statNet">₦0</div>
+          <div class="stat-sub">Income − Expenses</div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Income vs Expenses — Trend</div>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Spending by Category</div>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+      <div class="tx-card">
+        <div class="tx-header">
+          <div class="tx-title">Recent Transactions</div>
+        </div>
+        <div id="recentTxList"></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS PAGE -->
+    <div id="transactionsPage" style="display:none;">
+      <div class="tx-card">
+        <div class="tx-header" style="flex-direction:column;align-items:stretch;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="tx-title">All Transactions</div>
+          </div>
+          <div class="filter-row">
+            <input type="text" class="filter-input" id="searchInput" placeholder="🔍 Search…" oninput="debounceLoad()" style="flex:1;min-width:160px;">
+            <select class="filter-input" id="filterType" onchange="loadTransactions()">
+              <option value="">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <select class="filter-input" id="filterCat" onchange="loadTransactions()">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+        </div>
+        <div id="allTxList"></div>
+      </div>
+    </div>
+
+    <!-- BUDGETS PAGE -->
+    <div id="budgetPage">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div class="tx-title" style="font-size:16px;text-transform:none;letter-spacing:0;color:var(--text);">Monthly Budgets</div>
+        <button class="add-btn" onclick="openBudgetModal()">+ Set Budget</button>
+      </div>
+      <div class="budget-grid" id="budgetGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TRANSACTION MODAL -->
+<div class="modal-overlay" id="txModal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalTitle">Add Transaction</span>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <div class="type-toggle">
+        <div class="type-opt exp active" id="typeExp" onclick="setType('expense')">💸 Expense</div>
+        <div class="type-opt inc" id="typeInc" onclick="setType('income')">💵 Income</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" class="form-input" id="txTitle" placeholder="e.g. Grocery shopping">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount (₦)</label>
+      <input type="number" class="form-input" id="txAmount" placeholder="0.00" min="0" step="0.01">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-input" id="txCategory"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input type="date" class="form-input" id="txDate">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <input type="text" class="form-input" id="txNotes" placeholder="Any additional details…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveTransaction()">Save Transaction</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET MODAL -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>Set Budget</span>
+      <button class="close-btn" onclick="closeBudgetModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category (Expense)</label>
+      <select class="form-input" id="budgetCat"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Budget Amount (₦)</label>
+      <input type="number" class="form-input" id="budgetAmount" placeholder="0.00" min="0" step="0.01">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeBudgetModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveBudget()">Save Budget</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
